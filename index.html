@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flip 7 Score Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --gold: #ffd700;
+      --green: #4ade80;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #2d3748;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 24px;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── Setup Screen ── */
+    .setup-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .setup-card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 0.8rem;
+    }
+
+    .player-list { list-style: none; margin-bottom: 12px; }
+
+    .player-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .player-list li span { flex: 1; font-weight: 500; }
+
+    .player-list li button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .player-list li button:hover { color: var(--red); background: rgba(248,113,113,0.1); }
+
+    .add-player-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"], input[type="number"] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .target-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .target-row label { color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; }
+    .target-row input { max-width: 100px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #c0392b);
+      color: #fff;
+      width: 100%;
+      padding: 13px;
+      font-size: 1rem;
+    }
+
+    .btn-secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .btn-icon {
+      background: var(--accent2);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, var(--gold));
+      color: #1a1a2e;
+    }
+
+    /* ── Game Screen ── */
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 700px;
+      margin: 0 auto 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .round-badge {
+      background: var(--accent2);
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+
+    .target-badge {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    /* Scoreboard */
+    .scoreboard {
+      max-width: 700px;
+      margin: 0 auto 24px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead th {
+      background: var(--surface2);
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th:first-child { text-align: left; }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 10px 12px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tbody td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .player-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rank-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .rank-1 { background: var(--gold); color: #1a1a2e; }
+    .rank-2 { background: #9ca3af; color: #1a1a2e; }
+    .rank-3 { background: #b45309; color: #fff; }
+    .rank-other { background: var(--surface2); color: var(--text-muted); }
+
+    .total-cell {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .leader-row td { background: rgba(253, 215, 0, 0.05); }
+    .leader-row td:first-child { color: var(--gold); }
+
+    .score-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .chip-normal { background: rgba(255,255,255,0.07); color: var(--text); }
+    .chip-flip7 { background: rgba(253,215,0,0.15); color: var(--gold); }
+    .chip-bust { background: rgba(248,113,113,0.15); color: var(--red); font-style: italic; }
+
+    /* Score Entry */
+    .entry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      max-width: 700px;
+      margin: 0 auto 16px;
+    }
+
+    .entry-card h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .entry-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .entry-item label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .score-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .score-input-row input { min-width: 0; }
+
+    .toggle-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tag-btn {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tag-btn.active-flip7 { background: rgba(253,215,0,0.15); border-color: var(--gold); color: var(--gold); }
+    .tag-btn.active-bust { background: rgba(248,113,113,0.15); border-color: var(--red); color: var(--red); }
+
+    .entry-actions {
+      display: flex;
+      gap: 10px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* Win Screen */
+    .win-card {
+      background: var(--surface);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      max-width: 480px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .trophy { font-size: 4rem; margin-bottom: 12px; }
+
+    .win-card h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .win-card p { color: var(--text-muted); margin-bottom: 24px; }
+
+    .final-scores {
+      list-style: none;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .final-scores li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .final-scores li:last-child { border-bottom: none; }
+    .final-scores .fs-total { margin-left: auto; font-size: 1.1rem; }
+
+    /* Responsive */
+    @media (max-width: 500px) {
+      h1 { font-size: 1.5rem; }
+      .entry-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      z-index: 999;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.flip7-toast { border-color: var(--gold); color: var(--gold); }
+  </style>
+</head>
+<body>
+
+<h1>Flip 7</h1>
+<p class="subtitle">Score Tracker</p>
+
+<!-- ─────────────── SETUP SCREEN ─────────────── -->
+<section id="screen-setup" class="screen active">
+  <div class="setup-card">
+    <h2>Players</h2>
+    <ul class="player-list" id="player-list"></ul>
+    <div class="add-player-row">
+      <input type="text" id="new-player-name" placeholder="Player name…" maxlength="20" />
+      <button class="btn btn-icon" onclick="addPlayer()">+ Add</button>
+    </div>
+
+    <h2>Game Settings</h2>
+    <div class="target-row">
+      <label for="target-score">Win at score:</label>
+      <input type="number" id="target-score" value="200" min="50" max="9999" step="10" />
+    </div>
+
+    <button class="btn btn-primary" id="start-btn" onclick="startGame()" disabled>Start Game</button>
+  </div>
+</section>
+
+<!-- ─────────────── GAME SCREEN ─────────────── -->
+<section id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="round-badge" id="round-label">Round 1</div>
+    <div class="target-badge" id="target-label">First to 200 wins</div>
+    <button class="btn btn-ghost" onclick="confirmNewGame()" style="font-size:0.8rem;padding:6px 12px;">New Game</button>
+  </div>
+
+  <div class="scoreboard">
+    <table id="score-table">
+      <thead><tr id="table-head"></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="entry-card">
+    <h3>Enter Round <span id="entry-round-num">1</span> Scores</h3>
+    <div class="entry-grid" id="entry-grid"></div>
+  </div>
+
+  <div class="entry-actions">
+    <button class="btn btn-secondary" onclick="undoRound()" id="undo-btn" disabled>Undo Last</button>
+    <button class="btn btn-primary" onclick="submitRound()" style="flex:1">Record Round</button>
+  </div>
+</section>
+
+<!-- ─────────────── WIN SCREEN ─────────────── -->
+<section id="screen-win" class="screen">
+  <div class="win-card">
+    <div class="trophy">🏆</div>
+    <h2 id="winner-name">Player 1 Wins!</h2>
+    <p id="winner-msg">Game over after <span id="total-rounds">0</span> rounds</p>
+    <ul class="final-scores" id="final-scores"></ul>
+    <button class="btn btn-primary" onclick="newGame()">Play Again</button>
+  </div>
+</section>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ────────────────────────────────────────────
+     State
+  ──────────────────────────────────────────── */
+  let players = [];        // { name }
+  let rounds  = [];        // [ { scores: [{ score, flip7, bust }] } ]
+  let target  = 200;
+
+  /* ────────────────────────────────────────────
+     Helpers
+  ──────────────────────────────────────────── */
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+  }
+
+  function toast(msg, type = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast' + (type ? ' ' + type : '');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function totals() {
+    return players.map((_, pi) =>
+      rounds.reduce((sum, r) => sum + (r.scores[pi].bust ? 0 : r.scores[pi].score), 0)
+    );
+  }
+
+  function rankOrder() {
+    const t = totals();
+    return players
+      .map((p, i) => ({ i, name: p.name, total: t[i] }))
+      .sort((a, b) => b.total - a.total);
+  }
+
+  /* ────────────────────────────────────────────
+     Setup
+  ──────────────────────────────────────────── */
+  document.getElementById('new-player-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addPlayer();
+  });
+
+  function renderPlayerList() {
+    const ul = document.getElementById('player-list');
+    ul.innerHTML = '';
+    players.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${p.name}</span>
+        <button onclick="removePlayer(${i})" title="Remove">✕</button>`;
+      ul.appendChild(li);
+    });
+    document.getElementById('start-btn').disabled = players.length < 2;
+  }
+
+  function addPlayer() {
+    const inp = document.getElementById('new-player-name');
+    const name = inp.value.trim();
+    if (!name) return;
+    if (players.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+      toast('Name already used');
+      return;
+    }
+    if (players.length >= 8) { toast('Max 8 players'); return; }
+    players.push({ name });
+    inp.value = '';
+    renderPlayerList();
+    inp.focus();
+  }
+
+  function removePlayer(i) {
+    players.splice(i, 1);
+    renderPlayerList();
+  }
+
+  function startGame() {
+    target = parseInt(document.getElementById('target-score').value) || 200;
+    rounds = [];
+    showScreen('game');
+    renderGame();
+  }
+
+  /* ────────────────────────────────────────────
+     Game Rendering
+  ──────────────────────────────────────────── */
+  function renderGame() {
+    const currentRound = rounds.length + 1;
+    document.getElementById('round-label').textContent = `Round ${currentRound}`;
+    document.getElementById('target-label').textContent = `First to ${target} wins`;
+    document.getElementById('entry-round-num').textContent = currentRound;
+    document.getElementById('undo-btn').disabled = rounds.length === 0;
+
+    renderScoreboard();
+    renderEntryGrid();
+  }
+
+  function renderScoreboard() {
+    const thead = document.getElementById('table-head');
+    const tbody = document.getElementById('table-body');
+    const t = totals();
+    const ranked = rankOrder();
+    const leadIdx = ranked[0].i;
+
+    // Header: Player name | R1 | R2 … | Total
+    let headHTML = '<th>Player</th>';
+    rounds.forEach((_, ri) => { headHTML += `<th>R${ri + 1}</th>`; });
+    if (rounds.length > 0) headHTML += '<th>Total</th>';
+    thead.innerHTML = headHTML;
+
+    // Rows sorted by rank
+    tbody.innerHTML = '';
+    ranked.forEach((r, rank) => {
+      const pi = r.i;
+      const tr = document.createElement('tr');
+      if (pi === leadIdx && rounds.length > 0) tr.classList.add('leader-row');
+
+      const rankClass = rank === 0 ? 'rank-1' : rank === 1 ? 'rank-2' : rank === 2 ? 'rank-3' : 'rank-other';
+
+      let cells = `<td>
+        <div class="player-name-cell">
+          <span class="rank-badge ${rankClass}">${rank + 1}</span>
+          ${players[pi].name}
+        </div>
+      </td>`;
+
+      rounds.forEach(round => {
+        const s = round.scores[pi];
+        if (s.bust) {
+          cells += `<td><span class="score-chip chip-bust">BUST</span></td>`;
+        } else if (s.flip7) {
+          cells += `<td><span class="score-chip chip-flip7">★${s.score}</span></td>`;
+        } else {
+          cells += `<td><span class="score-chip chip-normal">${s.score}</span></td>`;
+        }
+      });
+
+      if (rounds.length > 0) {
+        cells += `<td class="total-cell" style="color:${pi === leadIdx ? 'var(--gold)' : 'var(--text)'}">${t[pi]}</td>`;
+      }
+
+      tr.innerHTML = cells;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderEntryGrid() {
+    const grid = document.getElementById('entry-grid');
+    grid.innerHTML = '';
+
+    players.forEach((p, pi) => {
+      const div = document.createElement('div');
+      div.className = 'entry-item';
+      div.innerHTML = `
+        <label>${p.name}</label>
+        <div class="score-input-row">
+          <input type="number" id="score-${pi}" placeholder="Score" min="0" max="999" />
+        </div>
+        <div class="toggle-row">
+          <button class="tag-btn" id="flip7-${pi}" onclick="toggleTag(${pi},'flip7')">★ Flip 7!</button>
+          <button class="tag-btn" id="bust-${pi}" onclick="toggleTag(${pi},'bust')">☠ Bust</button>
+        </div>
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function toggleTag(pi, type) {
+    const flip7Btn = document.getElementById(`flip7-${pi}`);
+    const bustBtn  = document.getElementById(`bust-${pi}`);
+    const scoreInp = document.getElementById(`score-${pi}`);
+
+    if (type === 'flip7') {
+      const active = flip7Btn.classList.toggle('active-flip7');
+      bustBtn.classList.remove('active-bust');
+      if (active) scoreInp.placeholder = 'Sum of cards';
+      else scoreInp.placeholder = 'Score';
+    } else {
+      const active = bustBtn.classList.toggle('active-bust');
+      flip7Btn.classList.remove('active-flip7');
+      if (active) { scoreInp.value = '0'; scoreInp.disabled = true; }
+      else { scoreInp.disabled = false; scoreInp.value = ''; scoreInp.placeholder = 'Score'; }
+    }
+  }
+
+  /* ────────────────────────────────────────────
+     Submit Round
+  ──────────────────────────────────────────── */
+  function submitRound() {
+    const scores = [];
+    let valid = true;
+    let flip7Count = 0;
+
+    players.forEach((_, pi) => {
+      const inp   = document.getElementById(`score-${pi}`);
+      const flip7 = document.getElementById(`flip7-${pi}`).classList.contains('active-flip7');
+      const bust  = document.getElementById(`bust-${pi}`).classList.contains('active-bust');
+
+      const score = bust ? 0 : parseInt(inp.value);
+      if (!bust && (isNaN(score) || score < 0)) {
+        inp.style.borderColor = 'var(--red)';
+        valid = false;
+      } else {
+        inp.style.borderColor = '';
+      }
+
+      if (flip7) flip7Count++;
+      scores.push({ score: bust ? 0 : score, flip7, bust });
+    });
+
+    if (!valid) { toast('Enter a score for each player'); return; }
+
+    rounds.push({ scores });
+
+    // Check win condition
+    const t = totals();
+    const winners = players.filter((_, i) => t[i] >= target);
+
+    if (winners.length > 0) {
+      showWin();
+      return;
+    }
+
+    if (flip7Count > 0) {
+      const names = players.filter((_, i) => scores[i].flip7).map(p => p.name);
+      toast(`Flip 7! — ${names.join(', ')}`, 'flip7-toast');
+    } else {
+      toast(`Round ${rounds.length} recorded`);
+    }
+
+    renderGame();
+  }
+
+  /* ────────────────────────────────────────────
+     Undo
+  ──────────────────────────────────────────── */
+  function undoRound() {
+    if (rounds.length === 0) return;
+    rounds.pop();
+    toast('Last round undone');
+    renderGame();
+  }
+
+  /* ────────────────────────────────────────────
+     Win
+  ──────────────────────────────────────────── */
+  function showWin() {
+    const ranked = rankOrder();
+    document.getElementById('winner-name').textContent = ranked[0].name + ' Wins!';
+    document.getElementById('total-rounds').textContent = rounds.length;
+
+    const ul = document.getElementById('final-scores');
+    ul.innerHTML = '';
+    ranked.forEach((r, rank) => {
+      const rankClass = rank === 0 ? 'rank-1' : rank === 1 ? 'rank-2' : rank === 2 ? 'rank-3' : 'rank-other';
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span class="rank-badge ${rankClass}">${rank + 1}</span>
+        <span>${r.name}</span>
+        <span class="fs-total">${r.total} pts</span>
+      `;
+      ul.appendChild(li);
+    });
+
+    showScreen('win');
+  }
+
+  /* ────────────────────────────────────────────
+     New Game
+  ──────────────────────────────────────────── */
+  function newGame() {
+    players = [];
+    rounds  = [];
+    renderPlayerList();
+    showScreen('setup');
+  }
+
+  function confirmNewGame() {
+    if (rounds.length > 0) {
+      if (!confirm('Start a new game? Current scores will be lost.')) return;
+    }
+    newGame();
+  }
+</script>
+</body>
+</html>
